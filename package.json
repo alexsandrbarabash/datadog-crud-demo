@@ -3,12 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "description": "A tiny tasks CRUD with Datadog metrics, dashboard and email monitors as code",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "test": "node --test",
     "traffic": "node scripts/traffic.js"
   },
-  "dependencies": { "express": "^5.3.0", "hot-shots": "^18.0.2" }
+  "dependencies": {
+    "express": "^5.3.0",
+    "hot-shots": "^18.0.2",
+    "pino-http": "^11.0.0"
+  }
 }

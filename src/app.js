@@ -6,10 +6,25 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+const { randomUUID } = require('node:crypto');
+const pinoHttp = require('pino-http');
+
 function createApp({ db, metrics, demoMode = false }) {
   const app = express();
   app.disable('x-powered-by');
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use('/api', pinoHttp({
+    genReqId: () => randomUUID(),
+    wrapSerializers: false,
+    serializers: {
+      req: req => ({
+        id: req.id,
+        method: req.method,
+        path: req.originalUrl.split('?', 1)[0]
+      }),
+      res: res => ({ statusCode: res.statusCode })
+    }
+  }));
   app.use('/api', metrics.middleware);
   app.use(express.json({ limit: '16kb', strict: true }));
 
