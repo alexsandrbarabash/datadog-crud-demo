@@ -1,0 +1,71 @@
+{
+  "title": "CRUD / HTTP requests",
+  "description": "Completed HTTP requests from crud-demo-backend. Includes successful responses and server errors. Counts cover the selected dashboard time range and searchable log retention; they are not lifetime counters.",
+  "layout_type": "ordered",
+  "reflow_type": "fixed",
+  "widgets": [
+    {
+      "layout": { "x": 0, "y": 0, "width": 4, "height": 2 },
+      "definition": {
+        "type": "query_value",
+        "title": "GET requests",
+        "autoscale": false,
+        "precision": 0,
+        "requests": [{
+          "response_format": "scalar",
+          "queries": [{
+            "data_source": "logs",
+            "name": "requests",
+            "indexes": ["*"],
+            "search": { "query": "service:crud-demo-backend (\"request completed\" OR \"request errored\") @req.method:GET" },
+            "compute": { "aggregation": "count" },
+            "group_by": []
+          }],
+          "formulas": [{ "formula": "requests" }]
+        }]
+      }
+    },
+    {
+      "layout": { "x": 4, "y": 0, "width": 4, "height": 2 },
+      "definition": {
+        "type": "query_value",
+        "title": "POST requests",
+        "autoscale": false,
+        "precision": 0,
+        "requests": [{
+          "response_format": "scalar",
+          "queries": [{
+            "data_source": "logs",
+            "name": "requests",
+            "indexes": ["*"],
+            "search": { "query": "service:crud-demo-backend (\"request completed\" OR \"request errored\") @req.method:POST" },
+            "compute": { "aggregation": "count" },
+            "group_by": []
+          }],
+          "formulas": [{ "formula": "requests" }]
+        }]
+      }
+    },
+    {
+      "layout": { "x": 8, "y": 0, "width": 4, "height": 2 },
+      "definition": {
+        "type": "query_value",
+        "title": "All requests",
+        "autoscale": false,
+        "precision": 0,
+        "requests": [{
+          "response_format": "scalar",
+          "queries": [{
+            "data_source": "logs",
+            "name": "requests",
+            "indexes": ["*"],
+            "search": { "query": "service:crud-demo-backend (\"request completed\" OR \"request errored\") @req.method:*" },
+            "compute": { "aggregation": "count" },
+            "group_by": []
+          }],
+          "formulas": [{ "formula": "requests" }]
+        }]
+      }
+    }
+  ]
+}
