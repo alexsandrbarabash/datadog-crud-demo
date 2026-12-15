@@ -1,0 +1,70 @@
+{
+  "title": "CRUD demo / ${env}",
+  "description": "Managed by Terraform. Completed API requests only; health/static excluded. Durations are milliseconds. Counts cover the selected time range. Table percentiles use full-window distributions. No traffic means no data, not a failed app.",
+  "layout_type": "ordered",
+  "reflow_type": "auto",
+  "widgets": [
+    {
+      "definition": {
+        "type": "query_value", "title": "API requests / selected time range", "autoscale": true, "precision": 0,
+        "requests": [{ "response_format": "scalar", "queries": [{ "data_source": "metrics", "name": "requests", "query": "sum:crud_demo.http.requests{${scope}}.as_count()", "aggregator": "sum" }], "formulas": [{ "formula": "requests" }] }]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries", "title": "Requests per second", "show_legend": true,
+        "requests": [{ "response_format": "timeseries", "queries": [{ "data_source": "metrics", "name": "rps", "query": "sum:crud_demo.http.requests{${scope}} by {route,method}.as_rate()" }], "formulas": [{ "formula": "rps" }], "display_type": "line" }]
+      }
+    },
+    {
+      "definition": {
+        "type": "query_table", "title": "Per endpoint / request count and full-window latency (ms)", "has_search_bar": "auto",
+        "requests": [{
+          "response_format": "scalar",
+          "queries": [
+            { "data_source": "metrics", "name": "requests", "query": "sum:crud_demo.http.requests{${scope}} by {route,method}.as_count()", "aggregator": "sum" },
+            { "data_source": "metrics", "name": "p50", "query": "p50:crud_demo.http.duration_ms{${scope}} by {route,method}", "aggregator": "percentile" },
+            { "data_source": "metrics", "name": "p95", "query": "p95:crud_demo.http.duration_ms{${scope}} by {route,method}", "aggregator": "percentile" },
+            { "data_source": "metrics", "name": "p99", "query": "p99:crud_demo.http.duration_ms{${scope}} by {route,method}", "aggregator": "percentile" }
+          ],
+          "formulas": [
+            { "formula": "requests", "alias": "Requests" },
+            { "formula": "p50", "alias": "p50 ms" },
+            { "formula": "p95", "alias": "p95 ms" },
+            { "formula": "p99", "alias": "p99 ms" }
+          ]
+        }]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries", "title": "Response time percentiles (ms)", "show_legend": true,
+        "requests": [{
+          "response_format": "timeseries",
+          "queries": [
+            { "data_source": "metrics", "name": "p50", "query": "p50:crud_demo.http.duration_ms{${scope}}" },
+            { "data_source": "metrics", "name": "p95", "query": "p95:crud_demo.http.duration_ms{${scope}}" },
+            { "data_source": "metrics", "name": "p99", "query": "p99:crud_demo.http.duration_ms{${scope}}" }
+          ],
+          "formulas": [{ "formula": "p50", "alias": "p50" }, { "formula": "p95", "alias": "p95" }, { "formula": "p99", "alias": "p99" }],
+          "display_type": "line"
+        }]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries", "title": "HTTP 5xx responses per endpoint", "show_legend": true,
+        "requests": [{ "response_format": "timeseries", "queries": [{ "data_source": "metrics", "name": "errors", "query": "sum:crud_demo.http.server_errors{${scope}} by {route,method}.as_count()" }], "formulas": [{ "formula": "errors" }], "display_type": "bars" }]
+      }
+    },
+    {
+      "definition": {
+        "type": "query_value", "title": "Server error rate / selected time range (%)", "precision": 2,
+        "requests": [{ "response_format": "scalar", "queries": [
+          { "data_source": "metrics", "name": "errors", "query": "sum:crud_demo.http.server_errors{${scope}}.as_count()", "aggregator": "sum" },
+          { "data_source": "metrics", "name": "requests", "query": "sum:crud_demo.http.requests{${scope}}.as_count()", "aggregator": "sum" }
+        ], "formulas": [{ "formula": "100 * errors / requests" }] }]
+      }
+    }
+  ]
+}
