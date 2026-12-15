@@ -1,0 +1,66 @@
+name: Datadog dashboard
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'datadog/**'
+      - 'scripts/deploy-dashboard.js'
+      - 'test/dashboard.test.js'
+      - '.github/workflows/datadog-dashboard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'datadog/**'
+      - 'scripts/deploy-dashboard.js'
+      - 'test/dashboard.test.js'
+      - '.github/workflows/datadog-dashboard.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate dashboard and deployment logic
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: node scripts/deploy-dashboard.js --check
+      - run: node --test test/dashboard.test.js
+
+  deploy:
+    name: Create or update Datadog dashboard
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Serialize deployments, so two pushes cannot create the same dashboard at once.
+    concurrency:
+      group: datadog-request-dashboard
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # A queued older run must not roll back a more recent main definition.
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Validate the checked-out main definition
+        run: |
+          node scripts/deploy-dashboard.js --check
+          node --test test/dashboard.test.js
+      - name: Sync dashboard from JSON
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_APP_KEY: ${{ secrets.DD_APP_KEY }}
+          DD_SITE: ${{ vars.DD_SITE || 'datadoghq.eu' }}
+        run: node scripts/deploy-dashboard.js

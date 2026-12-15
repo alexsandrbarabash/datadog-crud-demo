@@ -4,6 +4,62 @@
 
 **Стек:** Node.js 24 LTS, Express, SQLite, DogStatsD (`hot-shots`), Datadog Agent, Terraform.
 
+## Дашборд із трьох плиток через GitHub Actions
+
+**Редагуєш `datadog/dashboard.json` → робиш PR → зливаєш у `main` → GitHub Actions створює або оновлює дашборд у Datadog.**
+
+Цей дашборд показує **GET requests**, **POST requests** та **All requests** за логами сервісу `crud-demo-backend`. Це ті самі Query Value плитки, які можна додати через інтерфейс Datadog. У загальному підрахунку є також PATCH, DELETE та інші методи. Фільтр включає Pino-повідомлення `request completed` і `request errored`, тому відповіді 5xx теж рахуються.
+
+### Одноразове налаштування
+
+1. У Datadog створи **Application Key** для користувача з правами `dashboards_read` та `dashboards_write`. Якщо ключ має окремі scopes, додай ці два scopes. API key, який використовується Agent, також потрібен.
+2. У GitHub відкрий **Settings → Secrets and variables → Actions → Secrets → New repository secret** і додай:
+
+   | Secret | Значення |
+   | --- | --- |
+   | `DD_API_KEY` | Datadog API key |
+   | `DD_APP_KEY` | Datadog Application Key |
+
+3. Site за замовчуванням — `datadoghq.eu`. Якщо акаунт в іншому site, додай **Actions → Variables → New repository variable**: `DD_SITE`, наприклад `datadoghq.com`. Значення не повинно містити `https://` або `app.`.
+4. Злий PR з цим workflow у `main`. Пайплайн запуститься автоматично. Для повторного ручного запуску відкрий **Actions → Datadog dashboard → Run workflow** і вибери `main`.
+5. Відкрий завершений workflow run: посилання на створений дашборд буде в **Summary** та в логах кроку **Sync dashboard from JSON**.
+
+Ключі додаються через інтерфейс GitHub; у JSON, Git або повідомленнях вони не потрібні. Локальний `.env` не передається GitHub Actions автоматично.
+
+### Як змінювати дашборд
+
+Редагуй **`datadog/dashboard.json`**: назви плиток — у `definition.title`, фільтри — у `queries[].search.query`, підрахунок — у `compute.aggregation`. Для іншого сервісу заміни `service:crud-demo-backend` у запитах.
+
+```bash
+npm run dashboard:check
+git add datadog/dashboard.json
+git commit -m "Update HTTP requests dashboard"
+git push
+```
+
+У PR автоматично перевіряються JSON і логіка синхронізації, без ключів та без змін у Datadog. Після злиття у `main` пайплайн застосовує дашборд. Він також реагує на зміни скрипта, workflow і тестів. Зміни лише бекенда не запускають оновлення дашборду.
+
+Це пряме використання **Datadog Dashboards API**, тому для цих трьох плиток не потрібні Terraform CLI, Terraform state чи окремий хмарний backend. Існуюча папка `infra/datadog/` залишається окремим прикладом Terraform для дашборду метрик і monitors. Кожним дашбордом повинен керувати один спосіб розгортання.
+
+### Повторні запуски та межі підрахунку
+
+Перший запуск створює **окремий дашборд**. Наступні знаходять його за стабільною службовою позначкою в описі та оновлюють той самий ID, навіть якщо змінити назву. Ручний дашборд з такою ж назвою не змінюється. Не видаляй і не копіюй службовий рядок `[managed-by:github-actions ...]` в описі: він пов'язує дашборд із цим репозиторієм. Якщо позначка продубльована, пайплайн зупиняється без запису. Зміни цього дашборду вручну в Datadog будуть замінені JSON при наступному розгортанні.
+
+Розгортання виконуються по одному та використовують актуальний `main`, щоб старі запуски не повертали старий JSON. Після мережевого збою під час створення скрипт не повторює POST автоматично: спочатку перевір дашборди у Datadog, потім перезапусти workflow.
+
+Кожна плитка рахує **збережені й доступні для пошуку логи за вибраний період**, а не довічний лічильник. У дашборді можна вибрати Past 1 Day або Custom. Exclusion filters, строк зберігання та доставка логів впливають на повноту числа. Health checks і статичні файли бекенд не логує.
+
+### Локальний запуск без GitHub Actions
+
+Для необов'язкового локального розгортання додай `DD_APP_KEY` до свого `.env` разом із `DD_API_KEY` і `DD_SITE`, потім:
+
+```bash
+npm run dashboard:check
+npm run dashboard:deploy
+```
+
+JSON перевіряється локально, повну схему перевіряє Datadog API під час створення або оновлення. Реальне розгортання потребує твоїх ключів; тести використовують імітацію API й не створюють сторонніх ресурсів.
+
 ## 1. Запустити додаток
 
 Потрібен **Node.js 24**. Для метрик також потрібен Docker Desktop, для створення дашборду — Terraform CLI.
@@ -50,7 +106,7 @@ docker compose --profile observability up -d datadog
 npm start
 ```
 
-Якщо `npm start` вже працює, спочатку зупини його через Ctrl+C. Додаток шле метрики на `127.0.0.1:8125/udp`; Agent пересилає їх у твій Datadog. Agent працює без Docker socket чи доступу до файлів хоста. HTTP-інтерфейс і UDP-порт доступні тільки локально.
+Якщо `npm start` вже працює, спочатку зупини його через Ctrl+C. Додаток шле метрики на `127.0.0.1:8125/udp`; Agent пересилає їх у твій Datadog. У Docker-варіанті Agent також збирає JSON-логи застосунку через змонтований Docker socket; його label задає сервіс `crud-demo-backend`. HTTP-інтерфейс і UDP-порт доступні тільки локально.
 
 Згенеруй перші метрики:
 
@@ -170,7 +226,7 @@ curl -H 'x-demo-fail:true' http://localhost:3000/api/tasks
 
 Count у Datadog запитуємо через `.as_count()`, RPS — через `.as_rate()`. У таблиці dashboard percentile aggregation обчислюється з distribution за весь вибраний проміжок, а не як середнє bucket p95. Відсутність запитів означає відсутність даних; це не доказ, що сервер не працює. UDP не гарантує доставку кожного пакета, тому це моніторинг, а не бухгалтерський журнал.
 
-Це інтеграція **custom metrics**; окремих APM traces та логів тут немає. Custom metrics і percentile aggregations враховуються за умовами твого Datadog-плану.
+Бекенд надсилає **custom metrics** і пише JSON-логи через `pino-http`. Docker Agent збирає логи застосунку; окремі APM traces тут не ввімкнені. Custom metrics, percentile aggregations та логи враховуються за умовами твого Datadog-плану.
 
 ## Структура
 
