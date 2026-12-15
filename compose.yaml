@@ -1,0 +1,42 @@
+services:
+  # Optional: use this service if you prefer Docker over local Node.js.
+  app:
+    profiles: [app]
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/tasks.sqlite
+      DD_ENV: ${DD_ENV:-local}
+      DD_AGENT_HOST: datadog
+      METRICS_ENABLED: ${METRICS_ENABLED:-false}
+      DEMO_MODE: ${DEMO_MODE:-true}
+    volumes:
+      - tasks-data:/app/data
+    init: true
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  datadog:
+    profiles: [observability]
+    image: gcr.io/datadoghq/agent:7
+    environment:
+      DD_API_KEY: ${DD_API_KEY:-}
+      DD_SITE: ${DD_SITE:-datadoghq.eu}
+      DD_ENV: ${DD_ENV:-local}
+      DD_HOSTNAME: crud-demo-local
+      DD_DOGSTATSD_NON_LOCAL_TRAFFIC: "true"
+      DD_DOGSTATSD_PORT: "8125"
+      DD_APM_ENABLED: "false"
+      DD_LOGS_ENABLED: "false"
+      DD_PROCESS_CONFIG_PROCESS_COLLECTION_ENABLED: "false"
+      DD_PROCESS_CONFIG_CONTAINER_COLLECTION_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8125:8125/udp"
+
+volumes:
+  tasks-data:

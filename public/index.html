@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tasks · Datadog demo</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><a class="brand" href="/"><span class="mark">t.</span> tasks <span class="slash">/</span> <span class="muted">observability demo</span></a><span class="badge">LOCAL WORKSPACE</span></header>
+    <section class="intro"><p class="eyebrow">SMALL APP. VISIBLE REQUESTS.</p><h1>Задачі під контролем.</h1><p class="sub">Додай задачу, зміни статус або перевір, як API поводиться під навантаженням.</p></section>
+    <div class="stats"><div><span>У таблиці</span><strong id="total">0</strong></div><div><span>Виконано</span><strong id="completed">0</strong></div><div><span>CRUD маршрути</span><strong>5</strong></div><div class="stat-note">Кожна дія — запит до API.<br>Запити можна побачити у Datadog.</div></div>
+    <div class="workspace">
+      <section class="panel tasks-panel" aria-labelledby="tasks-heading">
+        <div class="panel-heading"><div><p class="eyebrow">01 / YOUR DATA</p><h2 id="tasks-heading">Список задач</h2></div><button id="refresh" class="quiet" type="button">↻ Оновити</button></div>
+        <form id="task-form"><label class="sr-only" for="title">Назва задачі</label><input id="title" name="title" maxlength="200" required placeholder="Що потрібно зробити?" autocomplete="off"><button id="save" type="submit">+ Додати</button><button id="cancel" type="button" class="quiet" hidden>Скасувати</button></form>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <div class="table-wrap"><table><thead><tr><th scope="col" class="check-col"><span class="sr-only">Виконано</span></th><th scope="col">ЗАДАЧА</th><th scope="col">СТАТУС</th><th scope="col"><span class="sr-only">Дії</span></th></tr></thead><tbody id="tasks"></tbody></table><p id="empty" class="empty">Почни з першої задачі. Вона збережеться після перезапуску.</p></div>
+        <p class="table-footer">Показано до 200 останніх задач.</p>
+      </section>
+      <aside>
+        <section class="panel" aria-labelledby="traffic-heading"><p class="eyebrow">02 / TRY THE SIGNALS</p><h2 id="traffic-heading">Тестові запити</h2><p class="small">Створи трафік для дашборду. Повільні запити й помилки перевіряють пороги алертів.</p><div class="traffic-actions"><button class="traffic normal" data-mode="normal" type="button"><span>Звичайні запити</span><span>20 × GET ↗</span></button><button class="traffic" data-mode="slow" type="button"><span>Повільні відповіді</span><span>20 × 1.2 s ↗</span></button><button class="traffic" data-mode="errors" type="button"><span>Помилки сервера</span><span>10 × 500 ↗</span></button></div><p id="traffic-status" role="status" aria-live="polite" class="small">Запити надсилаються до GET /api/tasks.</p></section>
+        <section class="panel requests-panel"><div class="panel-heading"><div><p class="eyebrow">03 / LIVE ACTIVITY</p><h2>Останні запити</h2></div><span id="activity-dot" class="dot"></span></div><ol id="requests" class="request-list" aria-label="Останні запити браузера"></ol><p class="small legend">Час тут виміряно у браузері. У Datadog — на сервері.</p></section>
+      </aside>
+    </div>
+    <footer><span>Node.js + SQLite</span><span>Dashboard & alerts defined in Terraform</span></footer>
+  </main>
+</body>
+</html>

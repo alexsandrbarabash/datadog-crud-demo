@@ -1,0 +1,5 @@
+datadog_site          = "datadoghq.eu" # Must match DD_SITE in .env
+env                   = "local"        # Must match DD_ENV in .env
+alert_email           = "you@example.com"
+latency_threshold_ms  = 500
+error_count_threshold = 5
